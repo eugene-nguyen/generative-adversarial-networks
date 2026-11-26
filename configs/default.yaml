@@ -1,0 +1,9 @@
+seed: 42
+
+# Edit these two paths so they point at the files produced by your LBP project
+# (the crop list and the saved train/val/test split). The crop images themselves are
+# found through the absolute paths already stored inside crops.csv.
+paths:
+  crops_csv: ../../Local Binary Patterns/local-binary-patterns/data/crops.csv
+  splits: ../../Local Binary Patterns/local-binary-patterns/data/splits.csv
+  results_dir: results

@@ -1,5 +1,6 @@
-torch
-torchvision
-scikit-learn
 numpy
-tqdm
+pandas
+scikit-learn
+opencv-python<5
+pyyaml
+torch
