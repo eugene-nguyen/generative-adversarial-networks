@@ -1,0 +1,8 @@
+seed: 42
+
+# Hugging Face only. These point at the files written by the LBP project's HF pipeline
+# (prepare_images.py and make_splits.py with configs/hf.yaml).
+paths:
+  crops_csv: 'C:\Users\eugen\Documents\Local Binary Patterns\local-binary-patterns\data_hf\crops.csv'
+  splits: 'C:\Users\eugen\Documents\Local Binary Patterns\local-binary-patterns\data_hf\splits.csv'
+  results_dir: results

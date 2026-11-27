@@ -3,4 +3,5 @@ pandas
 scikit-learn
 opencv-python<5
 pyyaml
+matplotlib
 torch
