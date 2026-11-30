@@ -1,17 +1,17 @@
 # deepfake-ganomaly
 
-GAN-based anomaly detection (GANomaly-style) for manipulated faces. This is a separate
-project from the LBP baseline: it reuses that project's face crops and train/val/test split
-so the two methods can be compared fairly, but it has its own code, config and results.
+GAN-based anomaly detection (based on GANomoly) for manipulated faces.
 
-Idea: train an encoder-decoder-encoder GAN on REAL faces only. A real face and its
+Premise: train an encoder-decoder-encoder GAN on REAL faces only. A real face and its
 reconstruction have similar latent codes; a face with unfamiliar texture does not. The
 latent difference is the anomaly score (higher = more likely fake).
 
 ## Prerequisite
 
-Run the LBP project through `crop_faces.py` and `make_splits.py` first. That produces
-`data/crops.csv` and `data/splits.csv`. This project only reads them.
+requires LBP data because i'm just borrowing its data lolol
+
+run the LBP project through `crop_faces.py` and `make_splits.py` at least one time. That produces
+`data/crops.csv` and `data/splits.csv`.
 
 ## Setup (Windows, PowerShell)
 
