@@ -3,3 +3,8 @@ __pycache__/
 *.pyc
 results/*.pt
 .ipynb_checkpoints/
+results/benchmark.csv
+results/epochs_ganomaly_hf_main.png
+results/ganomaly_hf_main_epochs.csv
+results/benchmark.csv
+/results

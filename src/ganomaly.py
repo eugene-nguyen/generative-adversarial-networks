@@ -161,7 +161,10 @@ def init_weights(m):
 
 # ----------------------------- train / score ---------------------------------------
 
-def train(X_real, args, device):
+def train(X_real, args, device, eval_fn=None):
+    """Train on real faces. If eval_fn is given, it is called after every epoch and its
+    validation AUCs are recorded. Returns (generator, history list of dicts)."""
+    history = []
     size, nz = args.size, args.nz
     G = Generator(size, 1, nz).to(device)
     D = Encoder(size, 1, 1).to(device)
@@ -208,9 +211,39 @@ def train(X_real, args, device):
             tot += [loss_g.item(), loss_d.item(), l_con.item()]
             steps += 1
         tot /= max(steps, 1)
-        print(f"  epoch {epoch:3d}/{args.epochs}  G {tot[0]:.4f}  D {tot[1]:.4f}  "
-              f"recon-L1 {tot[2]:.4f}")
-    return G
+        rec = {"epoch": epoch, "loss_g": tot[0], "loss_d": tot[1], "recon_l1": tot[2],
+               "val_auc_latent": np.nan, "val_auc_recon": np.nan}
+        msg = (f"  epoch {epoch:3d}/{args.epochs}  G {tot[0]:.4f}  D {tot[1]:.4f}  "
+               f"recon-L1 {tot[2]:.4f}")
+        if eval_fn is not None:
+            rec["val_auc_latent"], rec["val_auc_recon"] = eval_fn(G)
+            msg += (f"  | val AUC latent {rec['val_auc_latent']:.3f}  "
+                    f"recon {rec['val_auc_recon']:.3f}")
+        history.append(rec)
+        print(msg)
+    return G, history
+
+
+def save_history(history, out_csv, out_png):
+    """Per-epoch losses and validation AUC, as a table and a two-panel figure."""
+    h = pd.DataFrame(history)
+    h.to_csv(out_csv, index=False)
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+    ax[0].plot(h["epoch"], h["loss_g"], label="generator loss")
+    ax[0].plot(h["epoch"], h["loss_d"], label="discriminator loss")
+    ax[0].plot(h["epoch"], h["recon_l1"], label="reconstruction L1")
+    ax[0].set_xlabel("epoch")
+    ax[0].set_title("Training loss (real faces only)")
+    ax[0].legend(fontsize=8)
+    ax[1].plot(h["epoch"], h["val_auc_latent"], label="latent score")
+    ax[1].plot(h["epoch"], h["val_auc_recon"], label="reconstruction score")
+    ax[1].axhline(0.5, color="grey", lw=0.8, ls="--")
+    ax[1].set_xlabel("epoch")
+    ax[1].set_title("Validation AUC (0.5 = chance)")
+    ax[1].legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out_png, dpi=150)
+    plt.close(fig)
 
 
 @torch.no_grad()
@@ -360,10 +393,16 @@ def main():
     print(f"real training images {len(X_real)}, validation {len(val)}, test {len(test)}")
 
     print(f"\nTraining for {args.epochs} epochs on real faces only")
-    G = train(X_real, args, device)
+    def eval_fn(model):  # validation AUC only, so the test split stays untouched
+        lv, rv = score_images(model, Xv, device)
+        return float(roc_auc_score(yv, lv)), float(roc_auc_score(yv, rv))
+
+    G, history = train(X_real, args, device, eval_fn)
 
     out_dir = resolve(cfg["paths"]["results_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
+    save_history(history, out_dir / f"ganomaly_{args.tag}_epochs.csv",
+                 out_dir / f"epochs_ganomaly_{args.tag}.png")
     wpath = out_dir / f"ganomaly_{args.tag}.pt"
     torch.save(G.state_dict(), wpath)
     n_params = int(sum(p.numel() for p in G.parameters()))
